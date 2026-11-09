@@ -132,6 +132,7 @@ form.addEventListener('submit', async (event) => {
 
   if (!walletAddress || !emailAddress || !amount || !provider) {
     paymentLinkDiv.innerHTML = '<p style="color: red;">Please fill out all fields.<\/p>';
+    spinner.style.display = 'none';
     return;
   }
 
