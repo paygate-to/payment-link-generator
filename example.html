@@ -83,6 +83,17 @@ input[type="submit"]:hover { background: var(--primary-dark); }
       <div id="payment-link"></div>
 
       <script>
+// REQUIRED: your own PayGate connection. The shared api.paygate.to and checkout.paygate.to no longer accept requests.
+// PAYGATE_API_DOMAIN: your free dedicated API endpoint (https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint) or your own API domain.
+// PAYGATE_CHECKOUT_DOMAIN: your own checkout domain, connected with the custom domain guide.
+const PAYGATE_API_DOMAIN = 'api-yourshop-1a2b3c4d5e6f7a8b9c0d1e2f.paygate.to';
+const PAYGATE_CHECKOUT_DOMAIN = 'checkout.yourdomain.com';
+const isPayGateHost = (h) => /(^|\.)paygate\.(to|sbs)$/.test(h);
+const API_READY = PAYGATE_API_DOMAIN.indexOf('api-yourshop-') !== 0
+  && (!isPayGateHost(PAYGATE_API_DOMAIN) || /^api-(?:[a-z0-9]{1,34}-)?[0-9a-f]{24}\.paygate\.to$/.test(PAYGATE_API_DOMAIN))
+  && PAYGATE_CHECKOUT_DOMAIN !== 'checkout.yourdomain.com' && !isPayGateHost(PAYGATE_CHECKOUT_DOMAIN);
+const NOT_SET_UP = 'Set PAYGATE_API_DOMAIN and PAYGATE_CHECKOUT_DOMAIN in this file to your dedicated PayGate API endpoint (or your own API domain) and your own checkout domain. The shared api.paygate.to and checkout.paygate.to no longer accept requests.';
+
 const form = document.getElementById('transaction-form');
 const paymentLinkDiv = document.getElementById('payment-link');
 const providerSelect = document.getElementById('provider');
@@ -94,7 +105,7 @@ const minAmounts = {
 // Fetch provider status
 async function loadActiveProviders() {
   try {
-    const res = await fetch('https://api.paygate.to/control/provider-status/');
+    const res = await fetch(`https://${PAYGATE_API_DOMAIN}/control/provider-status/`);
     const data = await res.json();
 
     if (!data.providers) return;
@@ -117,13 +128,22 @@ async function loadActiveProviders() {
 }
 
 // Load providers on page load
-loadActiveProviders();
+if (API_READY) {
+  loadActiveProviders();
+} else {
+  paymentLinkDiv.innerHTML = `<p style="color: red;">${NOT_SET_UP}<\/p>`;
+}
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const spinner = document.getElementById('loading-spinner');
   paymentLinkDiv.innerHTML = ''; // clear previous results
   spinner.style.display = 'block'; // show spinner
+  if (!API_READY) {
+    spinner.style.display = 'none';
+    paymentLinkDiv.innerHTML = `<p style="color: red;">${NOT_SET_UP}<\/p>`;
+    return;
+  }
   const walletAddress = document.getElementById('wallet_address').value;
   const emailAddress = document.getElementById('email_address').value;
   const amount = parseFloat(document.getElementById('amount').value);
@@ -182,7 +202,7 @@ form.addEventListener('submit', async (event) => {
   const callback = encodeURIComponent(payoutTrackingId);
 
   try {
-    const response = await fetch(`https://api.paygate.to/control/wallet.php?address=${walletAddress}&callback=${callback}`);
+    const response = await fetch(`https://${PAYGATE_API_DOMAIN}/control/wallet.php?address=${encodeURIComponent(walletAddress)}&callback=${callback}`);
     const data = await response.json();
     spinner.style.display = 'none'; // hide spinner
     if (data && data.address_in) {
@@ -191,9 +211,9 @@ form.addEventListener('submit', async (event) => {
       const customerEmail = encodeURIComponent(emailAddress);
       let paymentLink;
 	  if (provider === 'hosted') {
-	  paymentLink = `https://checkout.paygate.to/pay.php?address=${addressIn}&amount=${amount}&provider=${provider}&email=${customerEmail}&currency=${currency}`;
+	  paymentLink = `https://${PAYGATE_CHECKOUT_DOMAIN}/pay.php?address=${addressIn}&amount=${amount}&provider=${provider}&email=${customerEmail}&currency=${currency}&domain=${encodeURIComponent(PAYGATE_CHECKOUT_DOMAIN)}`;
 	  } else {
-      paymentLink = `https://checkout.paygate.to/process-payment.php?address=${addressIn}&amount=${amount}&provider=${provider}&email=${customerEmail}&currency=${currency}`;
+      paymentLink = `https://${PAYGATE_CHECKOUT_DOMAIN}/process-payment.php?address=${addressIn}&amount=${amount}&provider=${provider}&email=${customerEmail}&currency=${currency}`;
 }
 
       // Create a container div for the payment link

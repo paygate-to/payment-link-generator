@@ -48,7 +48,7 @@ If you run an online shop, use one of the ready-made plugins instead (WooCommerc
 sequenceDiagram
     participant You
     participant Generator as Generator (example.html)
-    participant API as api.paygate.to
+    participant API as Your API endpoint
     participant Customer
     participant Provider as Card provider
     participant Wallet as Your wallet
@@ -86,7 +86,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000/example.html
 ```
 
-The page has no build step, no backend and no external files: its styles and icons are inside the HTML. It only needs the browser to reach `api.paygate.to`.
+The page has no build step, no backend and no external files: its styles and icons are inside the HTML. Before you use it, set `PAYGATE_API_DOMAIN` and `PAYGATE_CHECKOUT_DOMAIN` at the top of its script (see [Use your own domain](#use-your-own-domain-white-label)); the browser only needs to reach your API endpoint.
 
 ## The form
 
@@ -100,7 +100,7 @@ The page has no build step, no backend and no external files: its styles and ico
 
 ## Providers, currencies and minimum amounts
 
-The provider list is loaded from the live [provider status endpoint](https://api.paygate.to/control/provider-status) every time the page opens, so it is always current. Only providers with the status `active` are shown.
+The provider list is loaded from the live provider status endpoint (`/control/provider-status` on your API endpoint) every time the page opens, so it is always current. Only providers with the status `active` are shown.
 
 **Minimum amounts** differ per provider and are checked before a link is created. The **Multi Hosted Providers** option has a minimum of **1** in the chosen currency. See the current list of providers and their minimums: [https://paygate.to/instant-payment-gateway/#minimumorder](https://paygate.to/instant-payment-gateway/#minimumorder)
 
@@ -126,7 +126,7 @@ After you submit the form, the page shows two values, each with a copy button:
 
 | Value | What it is |
 |---|---|
-| **Payment Link** | The link your customer opens to pay. Send it by email, chat or text message. With **Multi Hosted Providers** it opens the hosted page (`checkout.paygate.to/pay.php`), where the customer chooses how to pay; with a single provider it opens that provider directly (`checkout.paygate.to/process-payment.php`). |
+| **Payment Link** | The link your customer opens to pay. Send it by email, chat or text message. With **Multi Hosted Providers** it opens the hosted page (`pay.php` on your checkout domain), where the customer chooses how to pay; with a single provider it opens that provider directly (`checkout.paygate.to/process-payment.php`). |
 | **Tracking Number** | The encrypted reference of this payment (`address_in`). Keep it: you need it to look up the payment and the payout later. |
 
 Create a **new link for every payment and every customer**. A link is tied to its own temporary address, and reusing one link for several customers can get it blocked.
@@ -159,10 +159,10 @@ The first option of `<select id="provider">` is the default. Keep **Multi Hosted
 
 ### Use your own domain (white-label)
 
-You can serve both the API and the checkout from your own domains, so customers never see `paygate.to`:
+Your own PayGate connection is required: the shared `api.paygate.to` and `checkout.paygate.to` no longer accept requests.
 
-1. Follow the [custom domain guide](https://paygate.to/white-label-api-custom-domain-guide/) to set up your domains, and optionally get your free DDoS-protected API endpoint (for example `api-yourshop-….paygate.to`).
-2. In `example.html`, replace `api.paygate.to` with your API domain and `checkout.paygate.to` with your checkout domain. Paths, parameters and responses stay the same.
+1. Get your free DDoS-protected dedicated API endpoint (for example `api-yourshop-….paygate.to`) and set up your checkout domain with the [custom domain guide](https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint).
+2. In `example.html`, set `PAYGATE_API_DOMAIN` to your dedicated endpoint (or your own API domain) and `PAYGATE_CHECKOUT_DOMAIN` to your checkout domain. Until both are set, the page shows a setup message instead of creating links. Paths, parameters and responses stay the same.
 3. For the hosted provider page, you can also add `&domain=checkout.yourdomain.com` to the `pay.php` link so the page itself uses your domain.
 
 ### Get notified on your own server
@@ -189,10 +189,10 @@ The page looks like the generator on paygate.to. Its stylesheet is in the `<styl
 
 | Step | Request | Purpose |
 |---|---|---|
-| Page load | `GET https://api.paygate.to/control/provider-status` | Lists providers, their status and minimum amounts. |
-| Create the address | `GET https://api.paygate.to/control/wallet.php?address={your wallet}&callback={url-encoded callback URL}` | Returns `address_in` (encrypted temporary address used in the link), `polygon_address_in` (the same address, readable, for tracking), `callback_url` and `ipn_token`. |
-| Payment link (all providers) | `https://checkout.paygate.to/pay.php?address={address_in}&amount={amount}&provider=hosted&email={email}&currency={currency}` | Hosted page where the customer picks a provider. |
-| Payment link (one provider) | `https://checkout.paygate.to/process-payment.php?address={address_in}&amount={amount}&provider={provider id}&email={email}&currency={currency}` | Sends the customer straight to the chosen provider. |
+| Page load | `GET https://{your API endpoint}/control/provider-status` | Lists providers, their status and minimum amounts. |
+| Create the address | `GET https://{your API endpoint}/control/wallet.php?address={your wallet}&callback={url-encoded callback URL}` | Returns `address_in` (encrypted temporary address used in the link), `polygon_address_in` (the same address, readable, for tracking), `callback_url` and `ipn_token`. |
+| Payment link (all providers) | `https://{your checkout domain}/pay.php?address={address_in}&amount={amount}&provider=hosted&email={email}&currency={currency}` | Hosted page where the customer picks a provider. |
+| Payment link (one provider) | `https://{your checkout domain}/process-payment.php?address={address_in}&amount={amount}&provider={provider id}&email={email}&currency={currency}` | Sends the customer straight to the chosen provider. |
 
 Full reference: [Payment Gateway API documentation](https://paygate.to/docs/payment-gateway-api/).
 
