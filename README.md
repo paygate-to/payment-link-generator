@@ -165,6 +165,8 @@ Your own PayGate connection is required: the shared `api.paygate.to` and `checko
 2. In `example.html`, set `PAYGATE_API_DOMAIN` to your dedicated endpoint (or your own API domain) and `PAYGATE_CHECKOUT_DOMAIN` to your checkout domain. Until both are set, the page shows a setup message instead of creating links. Paths, parameters and responses stay the same.
 3. For the hosted provider page, you can also add `&domain=checkout.yourdomain.com` to the `pay.php` link so the page itself uses your domain.
 
+**I don't own a domain name or a website (test only).** To see how the gateway works before you have a domain, set `PAYGATE_TEST_WITHOUT_DOMAIN = true` in `example.html` and set `PAYGATE_API_DOMAIN` to your dedicated endpoint (`api-….paygate.to`). Payment links then open on your dedicated endpoint and `PAYGATE_CHECKOUT_DOMAIN` is ignored. This is a temporary option for testing: set it back to `false` and use your own checkout domain before you take real payments. The same option is on the [payment link page](https://paygate.to/payment-link/) as the **I don't own a domain name or a website** box.
+
 ### Get notified on your own server
 
 When the page creates the temporary address it passes a **callback URL**. In `example.html` this is a unique PayGate.to tracking URL:
