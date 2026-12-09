@@ -165,11 +165,7 @@ Your own PayGate connection is required: the shared `api.paygate.to` and `checko
 2. In `example.html`, set `PAYGATE_API_DOMAIN` to your dedicated endpoint (or your own API domain) and `PAYGATE_CHECKOUT_DOMAIN` to your checkout domain. Until both are set, the page shows a setup message instead of creating links. Paths, parameters and responses stay the same.
 3. For the hosted provider page, you can also add `&domain=checkout.yourdomain.com` to the `pay.php` link so the page itself uses your domain.
 
-**I don't own a domain name or a website.** To see how the gateway works before you have a domain, set `PAYGATE_TEST_WITHOUT_DOMAIN = true` in `example.html` and set `PAYGATE_API_DOMAIN` to your dedicated endpoint (`api-….paygate.to`). Payment links then open directly on your dedicated endpoint and `PAYGATE_CHECKOUT_DOMAIN` is ignored.
-
-> **Warning:** this exposes your dedicated endpoint to your customers, and an exposed endpoint can be targeted and blocked, so your payments would stop working. Set it back to `false` and use your own custom checkout domain before you share payment links with real customers.
-
-The same option is on the [payment link page](https://paygate.to/payment-link/) as the **I don't own a domain name or a website** box.
+**No domain name?** Use the free `workers.dev` address that Cloudflare gives your worker as `PAYGATE_CHECKOUT_DOMAIN`, for example `paygate-api.your-subdomain.workers.dev`. The [no-domain setup](https://paygate.to/white-label-api-custom-domain-guide/#no-domain) shows every step with screenshots: a free Cloudflare account, the worker code from the generator, and where to find your address. Your dedicated endpoint stays hidden behind your worker, and you can connect your own domain to the same worker later.
 
 ### Get notified on your own server
 

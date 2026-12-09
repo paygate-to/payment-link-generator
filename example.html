@@ -85,26 +85,16 @@ input[type="submit"]:hover { background: var(--primary-dark); }
       <script>
 // REQUIRED: your own PayGate connection. The shared api.paygate.to and checkout.paygate.to no longer accept requests.
 // PAYGATE_API_DOMAIN: your free dedicated API endpoint (https://paygate.to/white-label-api-custom-domain-guide/#dedicated-endpoint) or your own API domain.
-// PAYGATE_CHECKOUT_DOMAIN: your own checkout domain, connected with the custom domain guide.
+// PAYGATE_CHECKOUT_DOMAIN: your own checkout domain, connected with the custom domain guide. No domain name? Use the free
+//   workers.dev address of your Cloudflare worker, for example 'paygate-api.your-subdomain.workers.dev'
+//   (https://paygate.to/white-label-api-custom-domain-guide/#no-domain).
 const PAYGATE_API_DOMAIN = 'api-yourshop-1a2b3c4d5e6f7a8b9c0d1e2f.paygate.to';
 const PAYGATE_CHECKOUT_DOMAIN = 'checkout.yourdomain.com';
-// "I don't own a domain name or a website": set to true to see how the gateway works before you have a domain.
-// Payment links then open directly on your dedicated endpoint (PAYGATE_API_DOMAIN must be your api-….paygate.to
-// endpoint) and PAYGATE_CHECKOUT_DOMAIN is ignored. WARNING: this exposes your dedicated endpoint to your
-// customers, and an exposed endpoint can be targeted and blocked. Set it back to false and use your own custom
-// checkout domain before you share payment links with real customers.
-const PAYGATE_TEST_WITHOUT_DOMAIN = false;
 const isPayGateHost = (h) => /(^|\.)paygate\.(to|sbs)$/.test(h);
-const isDedicatedEndpoint = (h) => /^api-(?:[a-z0-9]{1,34}-)?[0-9a-f]{24}\.paygate\.to$/.test(h);
-const CHECKOUT_HOST = PAYGATE_TEST_WITHOUT_DOMAIN ? PAYGATE_API_DOMAIN : PAYGATE_CHECKOUT_DOMAIN;
 const API_READY = PAYGATE_API_DOMAIN.indexOf('api-yourshop-') !== 0
-  && (!isPayGateHost(PAYGATE_API_DOMAIN) || isDedicatedEndpoint(PAYGATE_API_DOMAIN))
-  && (PAYGATE_TEST_WITHOUT_DOMAIN
-    ? isDedicatedEndpoint(PAYGATE_API_DOMAIN)
-    : PAYGATE_CHECKOUT_DOMAIN !== 'checkout.yourdomain.com' && !isPayGateHost(PAYGATE_CHECKOUT_DOMAIN));
-const NOT_SET_UP = PAYGATE_TEST_WITHOUT_DOMAIN
-  ? 'No-domain mode: set PAYGATE_API_DOMAIN in this file to your dedicated PayGate API endpoint (api-….paygate.to).'
-  : 'Set PAYGATE_API_DOMAIN and PAYGATE_CHECKOUT_DOMAIN in this file to your dedicated PayGate API endpoint (or your own API domain) and your own checkout domain. The shared api.paygate.to and checkout.paygate.to no longer accept requests. No domain yet? Set PAYGATE_TEST_WITHOUT_DOMAIN to true to see how the gateway works on your dedicated endpoint (this exposes your endpoint to your customers).';
+  && (!isPayGateHost(PAYGATE_API_DOMAIN) || /^api-(?:[a-z0-9]{1,34}-)?[0-9a-f]{24}\.paygate\.to$/.test(PAYGATE_API_DOMAIN))
+  && PAYGATE_CHECKOUT_DOMAIN !== 'checkout.yourdomain.com' && !isPayGateHost(PAYGATE_CHECKOUT_DOMAIN);
+const NOT_SET_UP = 'Set PAYGATE_API_DOMAIN and PAYGATE_CHECKOUT_DOMAIN in this file to your dedicated PayGate API endpoint (or your own API domain) and your own checkout domain. The shared api.paygate.to and checkout.paygate.to no longer accept requests.';
 
 const form = document.getElementById('transaction-form');
 const paymentLinkDiv = document.getElementById('payment-link');
@@ -223,9 +213,9 @@ form.addEventListener('submit', async (event) => {
       const customerEmail = encodeURIComponent(emailAddress);
       let paymentLink;
 	  if (provider === 'hosted') {
-	  paymentLink = `https://${CHECKOUT_HOST}/pay.php?address=${addressIn}&amount=${amount}&provider=${provider}&email=${customerEmail}&currency=${currency}&domain=${encodeURIComponent(CHECKOUT_HOST)}`;
+	  paymentLink = `https://${PAYGATE_CHECKOUT_DOMAIN}/pay.php?address=${addressIn}&amount=${amount}&provider=${provider}&email=${customerEmail}&currency=${currency}&domain=${encodeURIComponent(PAYGATE_CHECKOUT_DOMAIN)}`;
 	  } else {
-      paymentLink = `https://${CHECKOUT_HOST}/process-payment.php?address=${addressIn}&amount=${amount}&provider=${provider}&email=${customerEmail}&currency=${currency}`;
+      paymentLink = `https://${PAYGATE_CHECKOUT_DOMAIN}/process-payment.php?address=${addressIn}&amount=${amount}&provider=${provider}&email=${customerEmail}&currency=${currency}`;
 }
 
       // Create a container div for the payment link
@@ -234,7 +224,7 @@ form.addEventListener('submit', async (event) => {
 
       // Create a label for the payment link
       const paymentLinkLabel = document.createElement('label');
-      paymentLinkLabel.textContent = PAYGATE_TEST_WITHOUT_DOMAIN ? 'Payment Link (warning: exposes your dedicated endpoint to your customers): ' : 'Payment Link: ';
+      paymentLinkLabel.textContent = 'Payment Link: ';
       paymentLinkContainer.appendChild(paymentLinkLabel);
 
       // Create the copiable field for the payment link
